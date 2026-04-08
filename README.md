@@ -1,6 +1,6 @@
 # Phoenix
 
-Production-grade backend-first social platform built from this `twitter-clone` repo. The UI is intentionally light; the real focus is on the engineering depth recruiters and backend interviewers care about most: authentication, distributed systems tradeoffs, feed architecture, caching, asynchronous processing, testing, observability, and scaling awareness.
+Social platform built from this old twitter in mind. The UI is intentionally light; the real focus is on the engineering depth recruiters and backend interviewers care about most: authentication, distributed systems tradeoffs, feed architecture, caching, asynchronous processing, testing, observability, and scaling awareness.
 
 ## Features
 

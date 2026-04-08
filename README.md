@@ -1,17 +1,72 @@
 # Phoenix
 
-Backend-heavy social platform portfolio project built with .NET, Blazor, EF Core, PostgreSQL, Redis, and Docker Compose. The UI stays intentionally thin so the repo can showcase the parts that usually matter more in production interviews: auth hardening, pagination, feed architecture, job processing, caching, observability, CI, and scaling tradeoffs.
+Production-grade backend-first social platform built from this `twitter-clone` repo. The UI is intentionally light; the real focus is on the engineering depth recruiters and backend interviewers care about most: authentication, distributed systems tradeoffs, feed architecture, caching, asynchronous processing, testing, observability, and scaling awareness.
 
-## What changed on last commit
+## Features
+
+- Designed a backend-heavy social platform in .NET 8 with JWT auth, rotating refresh tokens, cursor-paginated feeds, Redis-ready caching, and durable background jobs.
+- Modeled the home timeline as a fanout-on-write system, which is a real social-feed architecture tradeoff and much stronger than a CRUD-style "Twitter clone."
+- Added production-minded concerns end to end: rate limiting, health checks, structured JSON logging, Docker Compose, CI, seed data, and integration tests.
+- Documented what breaks first at scale and included a benchmark path for authenticated home-feed traffic instead of stopping at "it works locally."
+
+## Why This Repo Stands Out
+
+Most portfolio "social app" repos stop at basic auth plus posts. This one is deliberately framed like a systems project:
+
+- It treats the feed as a data-distribution problem, not just a UI list.
+- It treats sessions as a security problem, not just a login form.
+- It treats caching and async jobs as consistency tradeoffs, not buzzwords.
+- It treats scaling notes as part of the deliverable, not an afterthought.
+
+That gives recruiters a much clearer signal that this project was built with production instincts rather than tutorial momentum.
+
+## System Design At A Glance
+
+| Area | What is implemented |
+| --- | --- |
+| Authentication | JWT access tokens, rotating refresh tokens, hashed token storage, revoke flow |
+| Feed design | Public timeline plus precomputed home feed with fanout-on-write |
+| Async processing | Persisted background jobs for timeline fanout and follow backfill |
+| Caching | Redis-ready distributed cache for hot feed/profile reads with safe memory fallback |
+| API quality | Cursor pagination, ownership checks, Swagger docs, clear resource boundaries |
+| Reliability | Rate limiting, health endpoint, structured request logging, retry-ready DB setup |
+| Delivery | Docker Compose, seed data, CI pipeline, HTTP-level integration tests |
+| Scale thinking | Explicit bottleneck analysis and benchmark path for the home-feed read path |
+
+## Engineering Signals
+
+This repo is meant to communicate the following quickly:
+
+- Backend depth: auth, data modeling, async work distribution, feed generation, and caching.
+- System design maturity: clear tradeoffs between write amplification and read latency.
+- Production mindset: operational hooks, docs, tests, and containerized local setup.
+- Communication quality: the architecture and limitations are explained, not hidden.
+
+## Project Highlights
 
 - Rebuilt the API around JWT access tokens plus rotating refresh tokens stored hashed in the database.
 - Added cursor pagination for public feed, home feed, user timelines, and notifications.
 - Added fanout-on-write home timelines backed by persisted background jobs.
 - Added Redis-ready first-page caching with safe in-memory fallback for local tests.
-- Added rate limiting, health checks, structured JSON logging, and seed data.
+- Added rate limiting, health checks, structured logging, and seed data.
 - Added Docker Compose for app plus database plus cache.
 - Replaced tutorial-style tests with HTTP-level integration tests.
-- Added a small benchmark path for authenticated home-feed reads.
+- Added a benchmark path for authenticated home-feed reads.
+
+## Architecture Diagram
+
+```mermaid
+flowchart LR
+    A["Client / Frontend"] --> B["ASP.NET Core API"]
+    B --> C["JWT + Refresh Token Auth"]
+    B --> D["Tweet / Follow Write Path"]
+    D --> E["BackgroundJobs table"]
+    E --> F["BackgroundJobProcessor"]
+    F --> G["TimelineEntries fanout"]
+    B --> H["Home Feed Query"]
+    H --> I["Redis / Distributed Cache"]
+    H --> J["PostgreSQL or SQLite"]
+```
 
 ## Architecture
 

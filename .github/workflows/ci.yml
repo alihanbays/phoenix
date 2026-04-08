@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - "codex/**"
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore twitter-clone.sln
+
+      - name: Restore benchmark
+        run: dotnet restore Benchmarks/FeedLoadTester/FeedLoadTester.csproj
+
+      - name: Build solution
+        run: dotnet build twitter-clone.sln --configuration Release --no-restore
+
+      - name: Build benchmark
+        run: dotnet build Benchmarks/FeedLoadTester/FeedLoadTester.csproj --configuration Release --no-restore
+
+      - name: Publish backend
+        run: dotnet publish Backend/TwitterClone.csproj --configuration Release --no-restore
+
+      - name: Publish frontend
+        run: dotnet publish Frontend/Frontend.csproj --configuration Release --no-restore
+
+      - name: Run integration tests
+        run: dotnet test Tests/Tests.csproj --configuration Release --no-build
+
+      - name: Validate compose file
+        run: docker compose config

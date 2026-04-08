@@ -1,55 +1,89 @@
 @page "/tweets"
-@attribute [StreamRendering]
-@inject HttpClient Http
+@rendermode InteractiveServer
+@inject Frontend.Services.SocialApiClient Api
 
-<PageTitle>Tweets</PageTitle>
+<PageTitle>Public Feed</PageTitle>
 
-<h1>Tweets</h1>
+<section class="page-header">
+    <p class="eyebrow">Read-heavy path</p>
+    <h1>Public feed</h1>
+    <p class="muted">This page hits the cursor-paginated public timeline endpoint that the backend can cache aggressively.</p>
+</section>
 
-<p>Here your can find the latest tweets.</p>
-
-@if (tweets == null)
+@if (_isLoading)
 {
-    <p><em>Loading...</em></p>
+    <p class="muted">Loading the public feed...</p>
+}
+else if (_tweets.Count == 0)
+{
+    <p class="muted">No tweets are available yet. Start the backend, let seed data run, and refresh this page.</p>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Username</th>
-                <th>Tweet</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var tweet in tweets)
-            {
-                <tr>
-                    <td>@tweet.Username</td>
-                    <td>@tweet.Content</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="feed-stack">
+        @foreach (var tweet in _tweets)
+        {
+            <article class="tweet-card">
+                <div class="tweet-meta">
+                    <div>
+                        <h2>@tweet.DisplayName</h2>
+                        <p class="muted">@("@")@tweet.Username</p>
+                    </div>
+                    <span class="metric-pill">@tweet.CreatedAt.ToLocalTime().ToString("MMM d, h:mm tt")</span>
+                </div>
+                <p class="tweet-copy">@tweet.Content</p>
+                @if (tweet.UpdatedAt is not null)
+                {
+                    <p class="muted">Edited @tweet.UpdatedAt.Value.ToLocalTime().ToString("MMM d, h:mm tt")</p>
+                }
+            </article>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_nextCursor))
+    {
+        <button class="load-more-button" @onclick="LoadMoreAsync" disabled="@_isLoadingMore">
+            @_loadMoreLabel
+        </button>
+    }
 }
 
 @code {
-    private List<TweetsClass>? tweets;
+    private readonly List<Frontend.Services.TweetCard> _tweets = [];
+    private bool _isLoading = true;
+    private bool _isLoadingMore;
+    private string? _nextCursor;
+    private string _loadMoreLabel = "Load older posts";
 
     protected override async Task OnInitializedAsync()
     {
-        tweets = await Http.GetFromJsonAsync<List<TweetsClass>>("tweets");
+        await LoadFirstPageAsync();
     }
-    public class TweetsClass
+
+    private async Task LoadFirstPageAsync()
     {
-        public int Id { get; set; }
-        public string Content { get; set; } = string.Empty;
+        var page = await Api.GetPublicFeedAsync();
+        _tweets.Clear();
+        _tweets.AddRange(page.Items);
+        _nextCursor = page.NextCursor;
+        _isLoading = false;
+    }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    private async Task LoadMoreAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_nextCursor))
+        {
+            return;
+        }
 
-        public DateTime? UpdatedAt { get; set; }
+        _isLoadingMore = true;
+        _loadMoreLabel = "Loading...";
 
-        public string UserId { get; set; } = string.Empty;
-        public string Username { get; set; } = string.Empty;
+        var page = await Api.GetPublicFeedAsync(_nextCursor);
+        _tweets.AddRange(page.Items);
+        _nextCursor = page.NextCursor;
+
+        _isLoadingMore = false;
+        _loadMoreLabel = string.IsNullOrWhiteSpace(_nextCursor) ? "No more posts" : "Load older posts";
     }
 }

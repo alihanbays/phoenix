@@ -1,33 +1,34 @@
 using Frontend.Components;
+using Frontend.Services;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
-//var apiUrl = builder.Configuration["ApiBaseUrl"];
-// Add services to the container.
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-
+builder.Services.Configure<ApiOptions>(builder.Configuration.GetSection(ApiOptions.SectionName));
 builder.Services.AddScoped(sp =>
-    new HttpClient
+{
+    var options = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
+    return new HttpClient
     {
-        BaseAddress = new Uri("http://localhost:5131/")
-    });
+        BaseAddress = new Uri(options.BaseUrl, UriKind.Absolute)
+    };
+});
+builder.Services.AddScoped<SocialApiClient>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
-
-
+app.UseStaticFiles();
 app.UseAntiforgery();
 
-app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

@@ -1,0 +1,58 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: Postgres
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=twitterclone;Username=postgres;Password=postgres
+      Cache__Provider: Redis
+      Cache__RedisConnection: redis:6379
+      Auth__Issuer: TwitterClone.Compose
+      Auth__Audience: TwitterClone.Compose.Client
+      Auth__JwtKey: compose-only-super-secret-jwt-key-change-me-before-deploying
+      Seed__Enabled: "true"
+      Seed__DemoPassword: Pass123$
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Api__BaseUrl: http://api:8080/
+    depends_on:
+      - api
+    ports:
+      - "8081:8080"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: twitterclone
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -1,7 +1,116 @@
-﻿@page "/"
+@page "/"
+@inject Frontend.Services.SocialApiClient Api
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Overview</PageTitle>
 
-<h1>Hello, world!</h1>
+<section class="hero-panel">
+    <p class="eyebrow">Production-grade backend portfolio project</p>
+    <h1>Backend-first social platform architecture</h1>
+    <p class="hero-copy">
+        This repo now centers on durable auth, cursor-paginated feeds, background fanout jobs,
+        Redis-ready caching, rate limiting, structured logging, Docker Compose, CI, and integration tests.
+    </p>
+    <div class="hero-actions">
+        <a class="primary-link" href="tweets">Browse the public feed</a>
+        <a class="secondary-link" href="@Api.SwaggerUrl" target="_blank" rel="noreferrer">Open Swagger</a>
+    </div>
+</section>
 
-Welcome to your new app.
+<section class="stats-grid">
+    <article class="stat-card">
+        <p class="stat-label">Auth</p>
+        <h2>JWT + rotating refresh tokens</h2>
+        <p>Short-lived access tokens, hashed refresh tokens, replay-aware rotation, and revoke support.</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Feed</p>
+        <h2>Fanout-on-write home timeline</h2>
+        <p>Tweet writes enqueue background fanout jobs so reads stay cheap for the hottest home feeds.</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Infra</p>
+        <h2>Redis cache + rate limits + health</h2>
+        <p>First-page feeds and profiles are cacheable, while auth and write paths have tighter request budgets.</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Ops</p>
+        <h2>Docker Compose and CI included</h2>
+        <p>One command brings up the app, database, and cache, with CI covering build and integration paths.</p>
+    </article>
+</section>
+
+<section class="panel-grid">
+    <article class="panel">
+        <h2>Seeded demo credentials</h2>
+        <p>Use these when you want to explore authenticated endpoints in Swagger or from the benchmark path.</p>
+        <div class="credential-row">
+            <span>username</span>
+            <code>ada</code>
+        </div>
+        <div class="credential-row">
+            <span>password</span>
+            <code>Pass123$</code>
+        </div>
+    </article>
+
+    <article class="panel">
+        <h2>What makes this resume-worthy</h2>
+        <ul class="signal-list">
+            <li>Durable auth flow with refresh token rotation and revocation.</li>
+            <li>Precomputed home feeds backed by persisted background jobs.</li>
+            <li>Cursor pagination, structured request logs, and failure-aware cache fallback.</li>
+            <li>Containerized local stack, seed data, docs, CI, and load-test documentation.</li>
+        </ul>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <p class="eyebrow">Seed data</p>
+            <h2>Sample users</h2>
+        </div>
+    </div>
+
+    @if (_isLoading)
+    {
+        <p class="muted">Loading seeded accounts...</p>
+    }
+    else if (_users.Count == 0)
+    {
+        <p class="muted">No seeded users are visible yet. Start the backend and make sure seeding is enabled.</p>
+    }
+    else
+    {
+        <div class="user-grid">
+            @foreach (var user in _users)
+            {
+                <article class="user-card">
+                    <div class="user-card-header">
+                        <div>
+                            <h3>@user.DisplayName</h3>
+                            <p class="muted">@("@")@user.Username</p>
+                        </div>
+                        <span class="metric-pill">@user.TweetsCount posts</span>
+                    </div>
+                    <p>@user.Bio</p>
+                    <div class="user-metrics">
+                        <span>@user.FollowersCount followers</span>
+                        <span>@user.FollowingCount following</span>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<Frontend.Services.UserCard> _users = [];
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _users = await Api.GetDiscoverUsersAsync();
+        _isLoading = false;
+    }
+}
